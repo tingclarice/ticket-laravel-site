@@ -4,16 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Mail\InterestRegistrationConfirmation;
 use App\Models\InterestRegistration;
+use App\Services\SupabaseRest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class InterestRegistrationController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, SupabaseRest $supabase): JsonResponse
     {
         $validated = $request->validate([
             'fullName' => ['required', 'string', 'max:255'],
@@ -28,21 +30,45 @@ class InterestRegistrationController extends Controller
             ], 503);
         }
 
+        $attributes = [
+            'full_name' => $validated['fullName'],
+            'email' => $validated['email'],
+            'ticket_type' => $validated['ticketType'],
+            'ticket_count' => $validated['ticketCount'],
+        ];
+
+        $registration = null;
+
         try {
-            $registration = DB::transaction(function () use ($validated): InterestRegistration {
-                $registration = InterestRegistration::create([
-                    'full_name' => $validated['fullName'],
-                    'email' => $validated['email'],
-                    'ticket_type' => $validated['ticketType'],
-                    'ticket_count' => $validated['ticketCount'],
-                ]);
-
+            if ($supabase->configured()) {
+                $row = $supabase->create('interest_registrations', $attributes);
+                $registration = new InterestRegistration;
+                $registration->forceFill(array_merge($attributes, $row));
                 Mail::to($registration->email)->send(new InterestRegistrationConfirmation($registration));
+            } else {
+                $registration = DB::transaction(function () use ($attributes): InterestRegistration {
+                    $registration = InterestRegistration::create($attributes);
+                    Mail::to($registration->email)->send(new InterestRegistrationConfirmation($registration));
 
-                return $registration;
-            });
-        } catch (TransportExceptionInterface $exception) {
+                    return $registration;
+                });
+            }
+        } catch (TransportExceptionInterface|RuntimeException $exception) {
+            if ($supabase->configured() && $registration?->getAttribute('id')) {
+                try {
+                    $supabase->delete('interest_registrations', $registration->getAttribute('id'));
+                } catch (RuntimeException $cleanupException) {
+                    report($cleanupException);
+                }
+            }
+
             report($exception);
+
+            if ($exception instanceof RuntimeException) {
+                return response()->json([
+                    'message' => 'Supabase setup is incomplete. Create the public.interest_registrations table using the setup SQL, then try again.',
+                ], 503);
+            }
 
             return response()->json([
                 'message' => 'We couldn’t send the confirmation email. Please try again in a little while.',
