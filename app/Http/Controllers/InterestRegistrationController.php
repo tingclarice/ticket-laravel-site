@@ -66,7 +66,7 @@ class InterestRegistrationController extends Controller
 
             if ($exception instanceof RuntimeException) {
                 return response()->json([
-                    'message' => 'Supabase setup is incomplete. Create the public.interest_registrations table using the setup SQL, then try again.',
+                    'message' => 'Supabase setup is incomplete. Run database/supabase/interest_registrations.sql in the Supabase SQL Editor, then reload the project.',
                 ], 503);
             }
 

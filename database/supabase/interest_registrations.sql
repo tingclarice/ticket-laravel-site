@@ -12,3 +12,9 @@ create index if not exists interest_registrations_email_idx
     on public.interest_registrations (email);
 
 alter table public.interest_registrations enable row level security;
+
+grant usage on schema public to service_role;
+grant all on table public.interest_registrations to service_role;
+grant usage, select on sequence public.interest_registrations_id_seq to service_role;
+
+notify pgrst, 'reload schema';

@@ -27,10 +27,14 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
           SSH_FINGERPRINT: ${{ secrets.SSH_FINGERPRINT }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           : "${SSH_HOST:?Set the SSH_HOST repository secret}"
           : "${SSH_USERNAME:?Set the SSH_USERNAME repository secret}"
           : "${SSH_FINGERPRINT:?Set the SSH_FINGERPRINT repository secret}"
+          : "${SUPABASE_URL:?Set the SUPABASE_URL repository secret}"
+          : "${SUPABASE_SERVICE_ROLE_KEY:?Set the SUPABASE_SERVICE_ROLE_KEY repository secret}"
           if [ -z "$SSH_KEY" ] && [ -z "$SSH_PASSWORD" ]; then
             echo "Set SSH_KEY or SSH_PASSWORD as a repository secret." >&2
             exit 1
@@ -74,6 +78,18 @@ jobs:
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           DEPLOY_SHA: ${{ github.sha }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MAIL_MAILER: ${{ secrets.MAIL_MAILER }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_FROM_ADDRESS: ${{ secrets.MAIL_FROM_ADDRESS }}
+          MAIL_FROM_NAME: ${{ secrets.MAIL_FROM_NAME }}
+          ADMIN_NAME: ${{ secrets.ADMIN_NAME }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
@@ -81,7 +97,7 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           fingerprint: ${{ secrets.SSH_FINGERPRINT }}
           command_timeout: 20m
-          envs: DEPLOY_SHA
+          envs: DEPLOY_SHA,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,MAIL_MAILER,MAIL_HOST,MAIL_PORT,MAIL_USERNAME,MAIL_PASSWORD,MAIL_FROM_ADDRESS,MAIL_FROM_NAME,ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD
           script: |
             bash -se <<'DEPLOY'
             set -euo pipefail
@@ -109,6 +125,43 @@ jobs:
             php artisan down --retry=60
             trap 'echo "Deployment failed; maintenance remains enabled. Check the Actions log before reopening the site." >&2' ERR
             git merge --ff-only "$DEPLOY_SHA"
+            php -r '
+              $path = ".env";
+              $lines = file($path, FILE_IGNORE_NEW_LINES);
+              $values = [
+                "SUPABASE_URL" => getenv("SUPABASE_URL"),
+                "SUPABASE_SERVICE_ROLE_KEY" => getenv("SUPABASE_SERVICE_ROLE_KEY"),
+                "MAIL_MAILER" => getenv("MAIL_MAILER"),
+                "MAIL_HOST" => getenv("MAIL_HOST"),
+                "MAIL_PORT" => getenv("MAIL_PORT"),
+                "MAIL_USERNAME" => getenv("MAIL_USERNAME"),
+                "MAIL_PASSWORD" => getenv("MAIL_PASSWORD"),
+                "MAIL_FROM_ADDRESS" => getenv("MAIL_FROM_ADDRESS"),
+                "MAIL_FROM_NAME" => getenv("MAIL_FROM_NAME"),
+                "ADMIN_NAME" => getenv("ADMIN_NAME"),
+                "ADMIN_EMAIL" => getenv("ADMIN_EMAIL"),
+                "ADMIN_PASSWORD" => getenv("ADMIN_PASSWORD"),
+              ];
+              foreach ($values as $key => $value) {
+                if (!is_string($value) || $value === "") {
+                  continue;
+                }
+                $updated = false;
+                foreach ($lines as $index => $line) {
+                  if (preg_match("/^" . preg_quote($key, "/") . "=/", $line)) {
+                    $escaped = addcslashes($value, "\\\"");
+                    $lines[$index] = $key . "=\"" . $escaped . "\"";
+                    $updated = true;
+                    break;
+                  }
+                }
+                if (!$updated) {
+                  $escaped = addcslashes($value, "\\\"");
+                  $lines[] = $key . "=\"" . $escaped . "\"";
+                }
+              }
+              file_put_contents($path, implode(PHP_EOL, $lines) . PHP_EOL);
+            '
             composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
             npm ci --include=dev --no-audit --no-fund
             npm run build
