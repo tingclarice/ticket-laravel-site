@@ -78,7 +78,16 @@ class SupabaseRest
             ->{$method}(rtrim((string) config('services.supabase.url'), '/').$path, $body);
 
         if ($response->failed()) {
-            throw new RuntimeException('Supabase request failed: '.$response->body());
+            $details = $response->json();
+            $code = is_array($details) ? ($details['code'] ?? null) : null;
+            $message = is_array($details)
+                ? ($details['message'] ?? $details['error_description'] ?? $details['error'] ?? 'Unknown Supabase error')
+                : 'Unknown Supabase error';
+            $suffix = $code ? ' ('.$code.')' : '';
+
+            throw new RuntimeException(
+                'Supabase request failed (HTTP '.$response->status().'): '.$message.$suffix,
+            );
         }
 
         return $response->json() ?? [];

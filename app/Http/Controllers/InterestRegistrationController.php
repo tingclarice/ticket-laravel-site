@@ -65,8 +65,14 @@ class InterestRegistrationController extends Controller
             report($exception);
 
             if ($exception instanceof RuntimeException) {
+                if (str_contains($exception->getMessage(), 'PGRST205')) {
+                    return response()->json([
+                        'message' => 'Supabase setup is incomplete. Run database/supabase/interest_registrations.sql in the Supabase SQL Editor, then reload the project.',
+                    ], 503);
+                }
+
                 return response()->json([
-                    'message' => 'Supabase setup is incomplete. Run database/supabase/interest_registrations.sql in the Supabase SQL Editor, then reload the project.',
+                    'message' => $exception->getMessage(),
                 ], 503);
             }
 

@@ -26,7 +26,9 @@ class InterestRegistrationAdminController extends Controller
         } catch (RuntimeException $exception) {
             report($exception);
             $registrations = [];
-            $setupError = 'Supabase setup is incomplete. Run database/supabase/interest_registrations.sql in the Supabase SQL Editor, then reload this page.';
+            $setupError = str_contains($exception->getMessage(), 'PGRST205')
+                ? 'Supabase setup is incomplete. Run database/supabase/interest_registrations.sql in the Supabase SQL Editor, then reload this page.'
+                : $exception->getMessage();
         }
 
         return view('admin.registrations.index', compact('registrations', 'setupError'));
