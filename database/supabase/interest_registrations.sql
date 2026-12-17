@@ -17,4 +17,28 @@ grant usage on schema public to service_role;
 grant all on table public.interest_registrations to service_role;
 grant usage, select on sequence public.interest_registrations_id_seq to service_role;
 
+drop policy if exists "service_role_manage_interest_registrations"
+    on public.interest_registrations;
+
+create policy "service_role_manage_interest_registrations"
+    on public.interest_registrations
+    for all
+    to service_role
+    using (true)
+    with check (true);
+
+drop policy if exists "anonymous_submit_interest"
+    on public.interest_registrations;
+
+create policy "anonymous_submit_interest"
+    on public.interest_registrations
+    for insert
+    to anon
+    with check (
+        char_length(full_name) between 1 and 255
+        and char_length(email) between 1 and 255
+        and ticket_type in ('Regular', 'VIP', 'Meet & Greet')
+        and ticket_count between 1 and 6
+    );
+
 notify pgrst, 'reload schema';
