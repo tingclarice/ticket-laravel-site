@@ -171,6 +171,7 @@ jobs:
             php artisan route:clear --no-interaction
             php artisan view:clear --no-interaction
             php artisan migrate --force --no-interaction
+            php artisan db:seed --force --no-interaction
             php artisan optimize --no-interaction
             php artisan up --no-interaction
 
