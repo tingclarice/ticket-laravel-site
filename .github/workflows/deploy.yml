@@ -81,6 +81,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           MAIL_MAILER: ${{ secrets.MAIL_MAILER }}
+          MAIL_SCHEME: ${{ secrets.MAIL_SCHEME }}
           MAIL_HOST: ${{ secrets.MAIL_HOST }}
           MAIL_PORT: ${{ secrets.MAIL_PORT }}
           MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
@@ -97,7 +98,7 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           fingerprint: ${{ secrets.SSH_FINGERPRINT }}
           command_timeout: 20m
-          envs: DEPLOY_SHA,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,MAIL_MAILER,MAIL_HOST,MAIL_PORT,MAIL_USERNAME,MAIL_PASSWORD,MAIL_FROM_ADDRESS,MAIL_FROM_NAME,ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD
+          envs: DEPLOY_SHA,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,MAIL_MAILER,MAIL_SCHEME,MAIL_HOST,MAIL_PORT,MAIL_USERNAME,MAIL_PASSWORD,MAIL_FROM_ADDRESS,MAIL_FROM_NAME,ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD
           script: |
             bash -se <<'DEPLOY'
             set -euo pipefail
@@ -132,6 +133,7 @@ jobs:
                 "SUPABASE_URL" => getenv("SUPABASE_URL"),
                 "SUPABASE_SERVICE_ROLE_KEY" => getenv("SUPABASE_SERVICE_ROLE_KEY"),
                 "MAIL_MAILER" => getenv("MAIL_MAILER"),
+                "MAIL_SCHEME" => getenv("MAIL_SCHEME"),
                 "MAIL_HOST" => getenv("MAIL_HOST"),
                 "MAIL_PORT" => getenv("MAIL_PORT"),
                 "MAIL_USERNAME" => getenv("MAIL_USERNAME"),
