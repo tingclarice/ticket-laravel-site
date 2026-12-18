@@ -117,4 +117,22 @@ class TicketReservationTest extends TestCase
             'email' => 'google@example.com',
         ]);
     }
+
+    public function test_google_auth_urls_use_https_behind_trusted_proxies(): void
+    {
+        $headers = [
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'ticket.clarice.my.id',
+        ];
+
+        $this->withHeaders($headers)
+            ->get('/login')
+            ->assertOk()
+            ->assertSee('<meta name="google-callback-url" content="https://ticket.clarice.my.id/auth/google/callback">', false);
+
+        $this->withHeaders($headers)
+            ->get('/auth/google/callback?code=sample-code')
+            ->assertOk()
+            ->assertSee('action="https://ticket.clarice.my.id/auth/google/session"', false);
+    }
 }

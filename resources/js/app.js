@@ -210,7 +210,7 @@ form.addEventListener('submit', async (event) => {
 });
 }
 
-function supabaseClient() {
+function supabaseClient({ detectSessionInUrl = false } = {}) {
     const url = document.querySelector('meta[name="supabase-url"]')?.content;
     const anonKey = document.querySelector('meta[name="supabase-anon-key"]')?.content;
 
@@ -222,7 +222,7 @@ function supabaseClient() {
         auth: {
             persistSession: true,
             autoRefreshToken: true,
-            detectSessionInUrl: true,
+            detectSessionInUrl,
             flowType: 'pkce',
         },
     });
@@ -235,61 +235,105 @@ document.querySelectorAll('[data-google-auth]').forEach((button) => {
             return;
         }
 
+        const accountMessage = document.querySelector('#account-message');
+        if (accountMessage) {
+            accountMessage.hidden = true;
+            accountMessage.textContent = '';
+        }
+
         button.disabled = true;
-        await client.auth.signInWithOAuth({
-            provider: 'google',
-            options: {
-                redirectTo: document.querySelector('meta[name="google-callback-url"]')?.content
-                    || `${window.location.origin}/auth/google/callback`,
-            },
-        });
+
+        try {
+            const configuredCallback = document.querySelector('meta[name="google-callback-url"]')?.content;
+            const callbackPath = configuredCallback
+                ? new URL(configuredCallback, window.location.origin).pathname
+                : '/auth/google/callback';
+
+            const { error } = await client.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo: `${window.location.origin}${callbackPath}`,
+                },
+            });
+
+            if (error) {
+                throw error;
+            }
+        } catch (error) {
+            button.disabled = false;
+            if (accountMessage) {
+                accountMessage.textContent = error.message || 'Unable to start Google sign-in.';
+                accountMessage.hidden = false;
+            }
+        }
     });
 });
 
 const googleCallbackForm = document.querySelector('#google-session-form');
 if (googleCallbackForm) {
-    const client = supabaseClient();
+    const client = supabaseClient({ detectSessionInUrl: false });
     const message = document.querySelector('#google-auth-message');
 
-    if (! client) {
-        message.textContent = 'Google authentication is not configured.';
-    } else {
+    const submitAccessToken = (accessToken) => {
+        document.querySelector('#google-access-token').value = accessToken;
+        googleCallbackForm.submit();
+    };
+
+    const completeGoogleCallback = async () => {
+        if (! client) {
+            throw new Error('Google authentication is not configured.');
+        }
+
         const callbackUrl = new URL(window.location.href);
+        const hashParams = new URLSearchParams(callbackUrl.hash.replace(/^#/, ''));
+        const oauthError = callbackUrl.searchParams.get('error_description')
+            || callbackUrl.searchParams.get('error')
+            || hashParams.get('error_description')
+            || hashParams.get('error');
+
+        if (oauthError) {
+            throw new Error(oauthError);
+        }
+
         const authCode = callbackUrl.searchParams.get('code');
 
-        const exchangeSession = (code) => client.auth.exchangeCodeForSession(code)
-            .then(({ data, error }) => {
-                if (error || ! data.session) {
-                    throw error || new Error('Google authentication did not return a session.');
-                }
-
-                document.querySelector('#google-access-token').value = data.session.access_token;
-                googleCallbackForm.submit();
-            });
-
         if (authCode) {
-            exchangeSession(authCode).catch((error) => {
-                message.textContent = error.message || 'Unable to complete Google sign-in.';
-            });
-        } else {
-            client.auth.getSession()
-                .then(({ data, error }) => {
-                    if (error) {
-                        throw error;
-                    }
+            const { data, error } = await client.auth.exchangeCodeForSession(authCode);
 
-                    if (! data.session) {
-                        throw new Error('Google sign-in did not create a session. Please try again.');
-                    }
+            if (error || ! data.session) {
+                throw error || new Error('Google authentication did not return a session.');
+            }
 
-                    document.querySelector('#google-access-token').value = data.session.access_token;
-                    googleCallbackForm.submit();
-                })
-                .catch((error) => {
-                    message.textContent = error.message || 'Unable to complete Google sign-in.';
-                });
+            callbackUrl.searchParams.delete('code');
+            callbackUrl.searchParams.delete('sb_flow_id');
+            window.history.replaceState(window.history.state, '', callbackUrl.toString());
+
+            submitAccessToken(data.session.access_token);
+            return;
         }
-    }
+
+        const hashAccessToken = hashParams.get('access_token');
+        if (hashAccessToken) {
+            submitAccessToken(hashAccessToken);
+            return;
+        }
+
+        const { data, error } = await client.auth.getSession();
+
+        if (error) {
+            throw error;
+        }
+
+        if (! data.session) {
+            throw new Error('Google sign-in did not create a session. Please try again.');
+        }
+
+        submitAccessToken(data.session.access_token);
+    };
+
+    completeGoogleCallback().catch((error) => {
+        message.textContent = error.message || 'Unable to complete Google sign-in.';
+    });
 }
 
 if (document.querySelector('#admin-registration-table')) {
