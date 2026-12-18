@@ -11,7 +11,7 @@
                 {{ $errors->first() }}
             </div>
         @endif
-        <form method="POST" action="{{ route('admin.login.store') }}">
+        <form id="admin-login-form" method="POST" action="{{ route('admin.login.store') }}">
             @csrf
             <div class="form-field">
                 <label for="email">Email</label>

@@ -16,6 +16,10 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'interest_registration' => [
+        'enabled' => env('INTEREST_REGISTRATION_MAIL_ENABLED', false),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

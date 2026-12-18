@@ -470,6 +470,306 @@ a {
     display: none !important;
 }
 
+.site-nav {
+    display: flex;
+    position: absolute;
+    top: -42px;
+    right: 18px;
+    gap: 8px;
+}
+
+.site-nav a,
+.ticket-signout {
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: rgb(255 253 249 / 82%);
+    color: var(--color-ink);
+    padding: 8px 12px;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.site-nav .nav-register {
+    border-color: var(--color-rose);
+    background: var(--color-rose);
+    color: #fff;
+    cursor: pointer;
+}
+
+.account-shell {
+    width: min(520px, calc(100% - 32px));
+    margin: 0 auto;
+    padding: 48px 0;
+}
+
+.account-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 22px;
+    color: var(--color-muted);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.account-back span {
+    color: var(--color-rose);
+    font-size: 16px;
+}
+
+.account-back:hover,
+.account-back:focus-visible {
+    color: var(--color-rose-dark);
+}
+
+.account-brand {
+    display: block;
+    margin-bottom: 28px;
+    color: var(--color-ink);
+    text-align: center;
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 28px;
+}
+
+.account-brand em {
+    color: var(--color-rose);
+}
+
+.account-card {
+    border: 1px solid rgb(181 139 82 / 52%);
+    border-radius: 8px;
+    background: var(--color-paper);
+    box-shadow: 0 20px 55px rgb(65 42 46 / 8%);
+    padding: 38px;
+}
+
+.account-card h1,
+.account-card h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    text-align: center;
+}
+
+.account-kicker {
+    margin: 0 0 8px;
+    color: var(--color-rose);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.account-intro {
+    margin: 10px auto 24px;
+    color: var(--color-muted);
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.account-form {
+    margin-top: 24px;
+}
+
+.account-message {
+    margin: 0 0 14px;
+    color: var(--color-error);
+    text-align: center;
+    font-size: 12px;
+}
+
+.account-message.success {
+    color: #315d38;
+}
+
+.account-switch {
+    margin: 18px 0 0;
+    color: var(--color-muted);
+    text-align: center;
+    font-size: 12px;
+}
+
+.account-switch a {
+    color: var(--color-rose-dark);
+    font-weight: 700;
+}
+
+.account-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: var(--color-muted);
+    font-size: 11px;
+}
+
+.account-divider::before,
+.account-divider::after {
+    flex: 1;
+    height: 1px;
+    background: var(--color-line);
+    content: "";
+}
+
+.google-auth-button {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--color-ink);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.google-auth-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.ticket-shell {
+    width: min(700px, calc(100% - 32px));
+}
+
+.ticket-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.ticket-header .account-brand {
+    margin: 0;
+}
+
+.ticket-signout {
+    cursor: pointer;
+}
+
+.ticket-card {
+    margin-bottom: 18px;
+}
+
+.reservations {
+    padding: 24px 38px;
+}
+
+.reservations h2 {
+    margin-bottom: 18px;
+}
+
+.reservation-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--color-line);
+    padding: 14px 0;
+}
+
+.reservation-row div {
+    display: grid;
+    gap: 3px;
+}
+
+.reservation-row div span,
+.reservation-status {
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.account-dialog {
+    width: min(440px, calc(100% - 32px));
+    padding: 0;
+    border: 1px solid rgb(181 139 82 / 52%);
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: 0 24px 70px rgb(65 42 46 / 24%);
+}
+
+.account-dialog::backdrop {
+    background: rgb(50 35 48 / 38%);
+    backdrop-filter: blur(3px);
+}
+
+.account-dialog-card {
+    position: relative;
+    padding: 32px;
+    background: var(--color-paper);
+    text-align: center;
+}
+
+.account-dialog-close {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 50%;
+    background: #fffefa;
+    color: var(--color-muted);
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.account-dialog-close:hover,
+.account-dialog-close:focus-visible {
+    border-color: var(--color-rose);
+    color: var(--color-rose-dark);
+}
+
+.account-dialog-card h2 {
+    margin: 8px 0;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.account-dialog-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.account-dialog-actions .ticket-signout {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+
+.account-dialog-primary {
+    display: grid;
+    min-height: 52px;
+    place-items: center;
+    border-radius: 4px;
+    background: var(--color-rose);
+    box-shadow: 0 5px 12px rgb(130 70 87 / 18%);
+    color: #fffdf9;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.account-dialog-primary:hover,
+.account-dialog-primary:focus-visible {
+    background: var(--color-rose-dark);
+}
+
 @media (max-width: 560px) {
     .page-shell {
         width: min(100% - 28px, 460px);

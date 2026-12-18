@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * A basic test example.
      */
@@ -24,6 +27,9 @@ class ExampleTest extends TestCase
         $response
             ->assertSee('Laufey')
             ->assertSee('Register your interest')
+            ->assertSee('id="ticket-account-dialog"', false)
+            ->assertSee('account-authenticated" content="false"', false)
+            ->assertSee('class="nav-register" href="'.route('register').'"', false)
             ->assertSee('id="full-name" name="fullName" type="text"', false)
             ->assertSee('id="email" name="email" type="email"', false)
             ->assertSee('value="Regular"', false)
@@ -31,5 +37,15 @@ class ExampleTest extends TestCase
             ->assertSee('value="Meet &amp; Greet"', false)
             ->assertSee('min="1" max="6"', false)
             ->assertSee('This is a fan-made registration page, not an official ticketing site.');
+    }
+
+    public function test_authenticated_users_get_an_authenticated_landing_page(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertSee('account-authenticated" content="true"', false)
+            ->assertSee('My tickets');
     }
 }

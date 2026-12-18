@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Admin') — Laufey Live</title>
+    <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
+    <meta name="supabase-anon-key" content="{{ config('services.supabase.anon_key') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         .admin-shell { width: min(1100px, calc(100% - 32px)); margin: 32px auto; }

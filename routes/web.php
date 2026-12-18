@@ -1,21 +1,42 @@
 <?php
 
+use App\Http\Controllers\AccountAuthController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\InterestRegistrationAdminController;
 use App\Http\Controllers\InterestRegistrationController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('home');
 
 Route::post('/interest-registrations', [InterestRegistrationController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('interest-registrations.store');
 
 Route::middleware('guest')->group(function (): void {
+    Route::get('/register', [AccountAuthController::class, 'createRegister'])->name('register');
+    Route::get('/login', [AccountAuthController::class, 'createLogin'])->name('login');
+    Route::post('/register', [AccountAuthController::class, 'storeRegister'])
+        ->middleware('throttle:5,1')
+        ->name('register.store');
+    Route::post('/login', [AccountAuthController::class, 'storeLogin'])
+        ->middleware('throttle:5,1')
+        ->name('login.store');
+    Route::get('/auth/google/callback', [AccountAuthController::class, 'googleCallback'])
+        ->name('google.callback');
+    Route::post('/auth/google/session', [AccountAuthController::class, 'storeGoogleSession'])
+        ->middleware('throttle:5,1')
+        ->name('google.session');
     Route::get('/admin/login', [AdminAuthController::class, 'create'])->name('admin.login');
     Route::post('/admin/login', [AdminAuthController::class, 'store'])->name('admin.login.store');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::post('/account/logout', [AccountAuthController::class, 'destroy'])->name('account.logout');
+    Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
 });
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function (): void {
