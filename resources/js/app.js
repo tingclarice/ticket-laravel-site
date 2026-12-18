@@ -237,7 +237,8 @@ document.querySelectorAll('[data-google-auth]').forEach((button) => {
         await client.auth.signInWithOAuth({
             provider: 'google',
             options: {
-                redirectTo: `${window.location.origin}/auth/google/callback`,
+                redirectTo: document.querySelector('meta[name="google-callback-url"]')?.content
+                    || `${window.location.origin}/auth/google/callback`,
             },
         });
     });

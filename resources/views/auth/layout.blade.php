@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
     <meta name="supabase-anon-key" content="{{ config('services.supabase.anon_key') }}">
+    <meta name="google-callback-url" content="{{ route('google.callback') }}">
     <title>@yield('title') — Laufey Live</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
