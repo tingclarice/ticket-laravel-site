@@ -135,4 +135,15 @@ class TicketReservationTest extends TestCase
             ->assertOk()
             ->assertSee('action="https://ticket.clarice.my.id/auth/google/session"', false);
     }
+
+    public function test_admin_registrations_table_marks_realtime_broadcast_when_status_is_flashed(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)
+            ->withSession(['status' => 'Registration created.'])
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('id="admin-registration-table" data-broadcast-change="true"', false);
+    }
 }

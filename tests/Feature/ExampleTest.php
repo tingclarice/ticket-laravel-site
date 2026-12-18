@@ -22,11 +22,18 @@ class ExampleTest extends TestCase
 
     public function test_the_interest_registration_page_shows_the_required_fields(): void
     {
+        config([
+            'services.supabase.url' => 'https://example.supabase.co',
+            'services.supabase.anon_key' => 'test-anon-key',
+        ]);
+
         $response = $this->get('/');
 
         $response
             ->assertSee('Laufey')
             ->assertSee('Register your interest')
+            ->assertSee('name="supabase-url" content="https://example.supabase.co"', false)
+            ->assertSee('name="supabase-anon-key" content="test-anon-key"', false)
             ->assertSee('id="ticket-account-dialog"', false)
             ->assertSee('account-authenticated" content="false"', false)
             ->assertSee('class="nav-register" href="'.route('register').'"', false)

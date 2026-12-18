@@ -185,19 +185,7 @@ form.addEventListener('submit', async (event) => {
         confirmation.focus();
         isSuccessful = true;
 
-        const realtimeClient = supabaseClient();
-        if (realtimeClient) {
-            const realtimeChannel = realtimeClient.channel('interest_registrations_changes');
-            realtimeChannel.subscribe((status) => {
-                if (status === 'SUBSCRIBED') {
-                    realtimeChannel.send({
-                        type: 'broadcast',
-                        event: 'changed',
-                        payload: {},
-                    });
-                }
-            });
-        }
+        broadcastRegistrationsChanged(supabaseClient());
     } catch (error) {
         showFormMessage(error.message || 'We couldn’t complete your registration. Please check your connection and try again.');
         console.error('Unable to submit the fan registration.', error);
@@ -336,14 +324,91 @@ if (googleCallbackForm) {
     });
 }
 
-if (document.querySelector('#admin-registration-table')) {
+function broadcastRegistrationsChanged(client) {
+    if (! client) {
+        return;
+    }
+
+    const realtimeChannel = client.channel('interest_registrations_changes');
+    realtimeChannel.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+            try {
+                await realtimeChannel.send({
+                    type: 'broadcast',
+                    event: 'changed',
+                    payload: {},
+                });
+            } finally {
+                await client.removeChannel(realtimeChannel);
+            }
+        }
+    });
+}
+
+const adminTable = document.querySelector('#admin-registration-table');
+if (adminTable) {
     const client = supabaseClient();
+    let isRefreshing = false;
+    let refreshQueued = false;
+
+    const refreshAdminTable = async () => {
+        if (isRefreshing) {
+            refreshQueued = true;
+            return;
+        }
+
+        isRefreshing = true;
+
+        try {
+            const response = await fetch(window.location.href, {
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+
+            if (! response.ok || response.redirected) {
+                window.location.reload();
+                return;
+            }
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const nextBody = doc.querySelector('#admin-registration-table tbody');
+            const currentBody = adminTable.querySelector('tbody');
+
+            if (! nextBody || ! currentBody) {
+                window.location.reload();
+                return;
+            }
+
+            currentBody.replaceWith(nextBody);
+        } catch {
+            window.location.reload();
+        } finally {
+            isRefreshing = false;
+            if (refreshQueued) {
+                refreshQueued = false;
+                refreshAdminTable();
+            }
+        }
+    };
 
     if (client) {
-        client.channel('interest_registrations_changes')
+        let shouldBroadcastChange = adminTable.dataset.broadcastChange === 'true';
+        const adminChannel = client.channel('interest_registrations_changes')
             .on('broadcast', { event: 'changed' }, () => {
-                window.location.reload();
+                refreshAdminTable();
             })
-            .subscribe();
+            .subscribe((status) => {
+                if (status === 'SUBSCRIBED' && shouldBroadcastChange) {
+                    shouldBroadcastChange = false;
+                    adminChannel.send({
+                        type: 'broadcast',
+                        event: 'changed',
+                        payload: {},
+                    });
+                }
+            });
     }
 }
