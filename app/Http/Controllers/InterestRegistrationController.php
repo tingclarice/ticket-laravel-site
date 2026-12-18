@@ -24,12 +24,6 @@ class InterestRegistrationController extends Controller
             'ticketCount' => ['required', 'integer', 'between:1,6'],
         ]);
 
-        if (in_array(config('mail.default'), ['log', 'array'], true)) {
-            return response()->json([
-                'message' => 'Email confirmation is not configured yet. Please try again later.',
-            ], 503);
-        }
-
         $attributes = [
             'full_name' => $validated['fullName'],
             'email' => $validated['email'],
@@ -44,11 +38,15 @@ class InterestRegistrationController extends Controller
                 $row = $supabase->create('interest_registrations', $attributes);
                 $registration = new InterestRegistration;
                 $registration->forceFill(array_merge($attributes, $row));
-                Mail::to($registration->email)->send(new InterestRegistrationConfirmation($registration));
+                if (config('mail.interest_registration.enabled')) {
+                    Mail::to($registration->email)->send(new InterestRegistrationConfirmation($registration));
+                }
             } else {
                 $registration = DB::transaction(function () use ($attributes): InterestRegistration {
                     $registration = InterestRegistration::create($attributes);
-                    Mail::to($registration->email)->send(new InterestRegistrationConfirmation($registration));
+                    if (config('mail.interest_registration.enabled')) {
+                        Mail::to($registration->email)->send(new InterestRegistrationConfirmation($registration));
+                    }
 
                     return $registration;
                 });
@@ -82,7 +80,9 @@ class InterestRegistrationController extends Controller
         }
 
         return response()->json([
-            'message' => 'Your interest is registered and a confirmation email has been sent.',
+            'message' => config('mail.interest_registration.enabled')
+                ? 'Your interest is registered and a confirmation email has been sent.'
+                : 'Your interest is registered.',
             'registration' => [
                 'fullName' => $registration->full_name,
                 'ticketType' => $registration->ticket_type,

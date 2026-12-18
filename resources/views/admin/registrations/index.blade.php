@@ -26,7 +26,7 @@
     @endif
 
     <section class="admin-card" style="overflow-x:auto">
-        <table class="admin-table">
+        <table class="admin-table" id="admin-registration-table">
             <thead>
                 <tr>
                     <th>ID</th>

@@ -15,6 +15,7 @@ class InterestRegistrationTest extends TestCase
     public function test_a_valid_registration_is_saved_and_a_confirmation_email_is_sent(): void
     {
         config(['mail.default' => 'smtp']);
+        config(['mail.interest_registration.enabled' => true]);
         Mail::fake();
 
         $response = $this->postJson('/interest-registrations', [
@@ -68,9 +69,10 @@ class InterestRegistrationTest extends TestCase
         Mail::assertNothingOutgoing();
     }
 
-    public function test_registration_is_not_saved_when_email_is_not_configured(): void
+    public function test_registration_is_saved_when_confirmation_email_is_disabled(): void
     {
         config(['mail.default' => 'log']);
+        config(['mail.interest_registration.enabled' => false]);
 
         $response = $this->postJson('/interest-registrations', [
             'fullName' => 'Alex Example',
@@ -79,13 +81,16 @@ class InterestRegistrationTest extends TestCase
             'ticketCount' => 1,
         ]);
 
-        $response->assertServiceUnavailable();
-        $this->assertDatabaseCount('interest_registrations', 0);
+        $response
+            ->assertCreated()
+            ->assertJsonPath('message', 'Your interest is registered.');
+        $this->assertDatabaseCount('interest_registrations', 1);
     }
 
     public function test_registration_is_not_saved_when_the_mail_transport_fails(): void
     {
         config(['mail.default' => 'smtp']);
+        config(['mail.interest_registration.enabled' => true]);
         Mail::shouldReceive('to')
             ->once()
             ->with('alex@example.com')

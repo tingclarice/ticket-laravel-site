@@ -41,4 +41,15 @@ create policy "anonymous_submit_interest"
         and ticket_count between 1 and 6
     );
 
+alter table public.interest_registrations replica identity full;
+
+do $$
+begin
+    begin
+        alter publication supabase_realtime add table public.interest_registrations;
+    exception
+        when duplicate_object then null;
+    end;
+end $$;
+
 notify pgrst, 'reload schema';

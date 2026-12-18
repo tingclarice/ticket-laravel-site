@@ -1,4 +1,13 @@
+import { createClient } from '@supabase/supabase-js';
+
+document.querySelectorAll('[data-close-dialog]').forEach((button) => {
+    button.addEventListener('click', () => {
+        button.closest('dialog')?.close();
+    });
+});
+
 const form = document.querySelector('#registration-form');
+if (form) {
 const formFields = {
     fullName: document.querySelector('#full-name'),
     email: document.querySelector('#email'),
@@ -115,6 +124,12 @@ form.addEventListener('submit', async (event) => {
         return;
     }
 
+    const accountAuthenticated = document.querySelector('meta[name="account-authenticated"]')?.content === 'true';
+    if (! accountAuthenticated) {
+        document.querySelector('#ticket-account-dialog')?.showModal();
+        return;
+    }
+
     submitButton.disabled = true;
     submitButton.querySelector('span').textContent = 'Sending your confirmation…';
     let isSuccessful = false;
@@ -169,6 +184,20 @@ form.addEventListener('submit', async (event) => {
         confirmation.hidden = false;
         confirmation.focus();
         isSuccessful = true;
+
+        const realtimeClient = supabaseClient();
+        if (realtimeClient) {
+            const realtimeChannel = realtimeClient.channel('interest_registrations_changes');
+            realtimeChannel.subscribe((status) => {
+                if (status === 'SUBSCRIBED') {
+                    realtimeChannel.send({
+                        type: 'broadcast',
+                        event: 'changed',
+                        payload: {},
+                    });
+                }
+            });
+        }
     } catch (error) {
         showFormMessage(error.message || 'We couldn’t complete your registration. Please check your connection and try again.');
         console.error('Unable to submit the fan registration.', error);
@@ -179,3 +208,72 @@ form.addEventListener('submit', async (event) => {
         }
     }
 });
+}
+
+function supabaseClient() {
+    const url = document.querySelector('meta[name="supabase-url"]')?.content;
+    const anonKey = document.querySelector('meta[name="supabase-anon-key"]')?.content;
+
+    if (! url || ! anonKey) {
+        return null;
+    }
+
+    return createClient(url, anonKey, {
+        auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+        },
+    });
+}
+
+document.querySelectorAll('[data-google-auth]').forEach((button) => {
+    button.addEventListener('click', async () => {
+        const client = supabaseClient();
+        if (! client) {
+            return;
+        }
+
+        button.disabled = true;
+        await client.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+                redirectTo: `${window.location.origin}/auth/google/callback`,
+            },
+        });
+    });
+});
+
+const googleCallbackForm = document.querySelector('#google-session-form');
+if (googleCallbackForm) {
+    const client = supabaseClient();
+    const message = document.querySelector('#google-auth-message');
+
+    if (! client) {
+        message.textContent = 'Google authentication is not configured.';
+    } else {
+        client.auth.exchangeCodeForSession(window.location.href)
+            .then(({ data, error }) => {
+                if (error || ! data.session) {
+                    throw error || new Error('Google authentication did not return a session.');
+                }
+
+                document.querySelector('#google-access-token').value = data.session.access_token;
+                googleCallbackForm.submit();
+            })
+            .catch((error) => {
+                message.textContent = error.message || 'Unable to complete Google sign-in.';
+            });
+    }
+}
+
+if (document.querySelector('#admin-registration-table')) {
+    const client = supabaseClient();
+
+    if (client) {
+        client.channel('interest_registrations_changes')
+            .on('broadcast', { event: 'changed' }, () => {
+                window.location.reload();
+            })
+            .subscribe();
+    }
+}

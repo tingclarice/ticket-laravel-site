@@ -35,7 +35,9 @@ The `.env` file is intentionally not committed. For production deployments, add 
 
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_ANON_KEY`
 - `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` for email delivery
+- `INTEREST_REGISTRATION_MAIL_ENABLED=false` to disable interest-registration confirmation emails
 - `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` for the seeded admin account
 
 The deployment workflow updates `.env` on the VPS before running Laravel migrations and clearing config caches.
