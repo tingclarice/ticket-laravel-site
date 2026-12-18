@@ -345,13 +345,20 @@ function broadcastRegistrationsChanged(client) {
     });
 }
 
-const adminTable = document.querySelector('#admin-registration-table');
-if (adminTable) {
+function subscribeLiveFragment({ channelName, triggerElement, fragmentSelector }) {
+    if (! triggerElement) {
+        return;
+    }
+
     const client = supabaseClient();
+    if (! client) {
+        return;
+    }
+
     let isRefreshing = false;
     let refreshQueued = false;
 
-    const refreshAdminTable = async () => {
+    const refreshFragment = async () => {
         if (isRefreshing) {
             refreshQueued = true;
             return;
@@ -374,41 +381,57 @@ if (adminTable) {
 
             const html = await response.text();
             const doc = new DOMParser().parseFromString(html, 'text/html');
-            const nextBody = doc.querySelector('#admin-registration-table tbody');
-            const currentBody = adminTable.querySelector('tbody');
+            const nextFragment = doc.querySelector(fragmentSelector);
+            const currentFragment = document.querySelector(fragmentSelector);
 
-            if (! nextBody || ! currentBody) {
+            if (! nextFragment || ! currentFragment) {
                 window.location.reload();
                 return;
             }
 
-            currentBody.replaceWith(nextBody);
+            currentFragment.replaceWith(nextFragment);
         } catch {
             window.location.reload();
         } finally {
             isRefreshing = false;
             if (refreshQueued) {
                 refreshQueued = false;
-                refreshAdminTable();
+                refreshFragment();
             }
         }
     };
 
-    if (client) {
-        let shouldBroadcastChange = adminTable.dataset.broadcastChange === 'true';
-        const adminChannel = client.channel('interest_registrations_changes')
-            .on('broadcast', { event: 'changed' }, () => {
-                refreshAdminTable();
-            })
-            .subscribe((status) => {
-                if (status === 'SUBSCRIBED' && shouldBroadcastChange) {
-                    shouldBroadcastChange = false;
-                    adminChannel.send({
-                        type: 'broadcast',
-                        event: 'changed',
-                        payload: {},
-                    });
-                }
-            });
-    }
+    let shouldBroadcastChange = triggerElement.dataset.broadcastChange === 'true';
+    const channel = client.channel(channelName)
+        .on('broadcast', { event: 'changed' }, () => {
+            refreshFragment();
+        })
+        .subscribe((status) => {
+            if (status === 'SUBSCRIBED' && shouldBroadcastChange) {
+                shouldBroadcastChange = false;
+                channel.send({
+                    type: 'broadcast',
+                    event: 'changed',
+                    payload: {},
+                });
+            }
+        });
+}
+
+const adminTable = document.querySelector('#admin-registration-table');
+if (adminTable) {
+    subscribeLiveFragment({
+        channelName: 'interest_registrations_changes',
+        triggerElement: adminTable,
+        fragmentSelector: '#admin-registration-table tbody',
+    });
+}
+
+const ticketReservations = document.querySelector('#ticket-reservations');
+if (ticketReservations?.dataset.userId) {
+    subscribeLiveFragment({
+        channelName: `ticket_orders_changes_${ticketReservations.dataset.userId}`,
+        triggerElement: ticketReservations,
+        fragmentSelector: '#ticket-reservations-list',
+    });
 }

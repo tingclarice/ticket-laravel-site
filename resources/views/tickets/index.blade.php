@@ -41,16 +41,23 @@
         </form>
     </section>
 
-    <section class="account-card reservations">
+    <section
+        class="account-card reservations"
+        id="ticket-reservations"
+        data-user-id="{{ auth()->id() }}"
+        data-broadcast-change="{{ session('status') ? 'true' : 'false' }}"
+    >
         <h2>Your reservations</h2>
-        @forelse ($orders as $order)
-            <div class="reservation-row">
-                <div><strong>{{ $order->ticket_type }}</strong><span>{{ $order->ticket_count }} ticket(s)</span></div>
-                <span class="reservation-status">{{ $order->status }}</span>
-            </div>
-        @empty
-            <p class="account-intro">No reservations yet.</p>
-        @endforelse
+        <div id="ticket-reservations-list">
+            @forelse ($orders as $order)
+                <div class="reservation-row">
+                    <div><strong>{{ $order->ticket_type }}</strong><span>{{ $order->ticket_count }} ticket(s)</span></div>
+                    <span class="reservation-status">{{ $order->status }}</span>
+                </div>
+            @empty
+                <p class="account-intro">No reservations yet.</p>
+            @endforelse
+        </div>
     </section>
 </main>
 @endsection

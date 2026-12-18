@@ -146,4 +146,21 @@ class TicketReservationTest extends TestCase
             ->assertOk()
             ->assertSee('id="admin-registration-table" data-broadcast-change="true"', false);
     }
+
+    public function test_tickets_page_renders_realtime_sync_attributes_after_reservation(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->followingRedirects()
+            ->post('/tickets', [
+                'ticket_type' => 'Regular',
+                'ticket_count' => 1,
+            ])
+            ->assertOk()
+            ->assertSee('id="ticket-reservations"', false)
+            ->assertSee('data-user-id="'.$user->id.'"', false)
+            ->assertSee('data-broadcast-change="true"', false)
+            ->assertSee('id="ticket-reservations-list"', false);
+    }
 }
