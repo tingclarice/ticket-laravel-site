@@ -222,6 +222,8 @@ function supabaseClient() {
         auth: {
             persistSession: true,
             autoRefreshToken: true,
+            detectSessionInUrl: true,
+            flowType: 'pkce',
         },
     });
 }
@@ -252,7 +254,10 @@ if (googleCallbackForm) {
     if (! client) {
         message.textContent = 'Google authentication is not configured.';
     } else {
-        client.auth.exchangeCodeForSession(window.location.href)
+        const callbackUrl = new URL(window.location.href);
+        const authCode = callbackUrl.searchParams.get('code');
+
+        const exchangeSession = (code) => client.auth.exchangeCodeForSession(code)
             .then(({ data, error }) => {
                 if (error || ! data.session) {
                     throw error || new Error('Google authentication did not return a session.');
@@ -260,10 +265,30 @@ if (googleCallbackForm) {
 
                 document.querySelector('#google-access-token').value = data.session.access_token;
                 googleCallbackForm.submit();
-            })
-            .catch((error) => {
+            });
+
+        if (authCode) {
+            exchangeSession(authCode).catch((error) => {
                 message.textContent = error.message || 'Unable to complete Google sign-in.';
             });
+        } else {
+            client.auth.getSession()
+                .then(({ data, error }) => {
+                    if (error) {
+                        throw error;
+                    }
+
+                    if (! data.session) {
+                        throw new Error('Google sign-in did not create a session. Please try again.');
+                    }
+
+                    document.querySelector('#google-access-token').value = data.session.access_token;
+                    googleCallbackForm.submit();
+                })
+                .catch((error) => {
+                    message.textContent = error.message || 'Unable to complete Google sign-in.';
+                });
+        }
     }
 }
 
