@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountAuthController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\InterestRegistrationAdminController;
+use App\Http\Controllers\Admin\TicketOrderAdminController;
 use App\Http\Controllers\InterestRegistrationController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/account/logout', [AccountAuthController::class, 'destroy'])->name('account.logout');
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
     Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::put('/tickets/{ticketOrder}', [TicketController::class, 'update'])->name('tickets.update');
+    Route::delete('/tickets/{ticketOrder}', [TicketController::class, 'destroy'])->name('tickets.destroy');
 });
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function (): void {
@@ -47,4 +50,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/registrations/{id}/edit', [InterestRegistrationAdminController::class, 'edit'])->name('registrations.edit');
     Route::put('/registrations/{id}', [InterestRegistrationAdminController::class, 'update'])->name('registrations.update');
     Route::delete('/registrations/{id}', [InterestRegistrationAdminController::class, 'destroy'])->name('registrations.destroy');
+    Route::get('/ticket-orders/{ticketOrder}/edit', [TicketOrderAdminController::class, 'edit'])->name('ticket-orders.edit');
+    Route::put('/ticket-orders/{ticketOrder}', [TicketOrderAdminController::class, 'update'])->name('ticket-orders.update');
+    Route::delete('/ticket-orders/{ticketOrder}', [TicketOrderAdminController::class, 'destroy'])->name('ticket-orders.destroy');
 });

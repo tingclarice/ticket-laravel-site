@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\InterestRegistration;
+use App\Models\TicketOrder;
 use App\Services\SupabaseRest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,11 @@ class InterestRegistrationAdminController extends Controller
                 : $exception->getMessage();
         }
 
-        return view('admin.registrations.index', compact('registrations', 'setupError'));
+        $ticketOrders = TicketOrder::query()
+            ->latest()
+            ->get();
+
+        return view('admin.registrations.index', compact('registrations', 'ticketOrders', 'setupError'));
     }
 
     public function create(): View
@@ -50,7 +55,8 @@ class InterestRegistrationAdminController extends Controller
         }
 
         return redirect()->route('admin.registrations.index')
-            ->with('status', 'Registration created.');
+            ->with('status', 'Registration created.')
+            ->with('broadcast_registration_change', true);
     }
 
     public function edit(string $id, SupabaseRest $supabase): View
@@ -75,7 +81,8 @@ class InterestRegistrationAdminController extends Controller
         }
 
         return redirect()->route('admin.registrations.index')
-            ->with('status', 'Registration updated.');
+            ->with('status', 'Registration updated.')
+            ->with('broadcast_registration_change', true);
     }
 
     public function destroy(string $id, SupabaseRest $supabase): RedirectResponse
@@ -87,7 +94,8 @@ class InterestRegistrationAdminController extends Controller
         }
 
         return redirect()->route('admin.registrations.index')
-            ->with('status', 'Registration deleted.');
+            ->with('status', 'Registration deleted.')
+            ->with('broadcast_registration_change', true);
     }
 
     private function validated(Request $request): array

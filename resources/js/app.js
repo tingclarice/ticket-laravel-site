@@ -185,7 +185,7 @@ form.addEventListener('submit', async (event) => {
         confirmation.focus();
         isSuccessful = true;
 
-        broadcastRegistrationsChanged(supabaseClient());
+        broadcastChannelChange(supabaseClient(), 'interest_registrations_changes');
     } catch (error) {
         showFormMessage(error.message || 'We couldn’t complete your registration. Please check your connection and try again.');
         console.error('Unable to submit the fan registration.', error);
@@ -324,12 +324,12 @@ if (googleCallbackForm) {
     });
 }
 
-function broadcastRegistrationsChanged(client) {
-    if (! client) {
+function broadcastChannelChange(client, channelName) {
+    if (! client || ! channelName) {
         return;
     }
 
-    const realtimeChannel = client.channel('interest_registrations_changes');
+    const realtimeChannel = client.channel(channelName);
     realtimeChannel.subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
             try {
@@ -345,7 +345,7 @@ function broadcastRegistrationsChanged(client) {
     });
 }
 
-function subscribeLiveFragment({ channelName, triggerElement, fragmentSelector }) {
+function subscribeLiveFragment({ channelName, triggerElement, fragmentSelector, extraBroadcastChannels = [] }) {
     if (! triggerElement) {
         return;
     }
@@ -414,6 +414,10 @@ function subscribeLiveFragment({ channelName, triggerElement, fragmentSelector }
                     event: 'changed',
                     payload: {},
                 });
+
+                extraBroadcastChannels.forEach((extraChannel) => {
+                    broadcastChannelChange(supabaseClient(), extraChannel);
+                });
             }
         });
 }
@@ -427,11 +431,61 @@ if (adminTable) {
     });
 }
 
+const adminReservationTable = document.querySelector('#admin-reservation-table');
+if (adminReservationTable) {
+    const broadcastUserId = adminReservationTable.dataset.broadcastUserId;
+    subscribeLiveFragment({
+        channelName: 'admin_ticket_orders_changes',
+        triggerElement: adminReservationTable,
+        fragmentSelector: '#admin-reservation-table tbody',
+        extraBroadcastChannels: broadcastUserId ? [`ticket_orders_changes_${broadcastUserId}`] : [],
+    });
+}
+
 const ticketReservations = document.querySelector('#ticket-reservations');
 if (ticketReservations?.dataset.userId) {
     subscribeLiveFragment({
         channelName: `ticket_orders_changes_${ticketReservations.dataset.userId}`,
         triggerElement: ticketReservations,
         fragmentSelector: '#ticket-reservations-list',
+        extraBroadcastChannels: ['admin_ticket_orders_changes'],
+    });
+
+    const editDialog = document.querySelector('#edit-reservation-dialog');
+    const editForm = document.querySelector('#edit-reservation-form');
+    const editType = document.querySelector('#edit-ticket-type');
+    const editCount = document.querySelector('#edit-ticket-count');
+
+    const cancelDialog = document.querySelector('#cancel-reservation-dialog');
+    const cancelForm = document.querySelector('#cancel-reservation-form');
+    const cancelSummary = document.querySelector('#cancel-reservation-summary');
+
+    [editDialog, cancelDialog].forEach((dialog) => {
+        dialog?.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+    });
+
+    ticketReservations.addEventListener('click', (event) => {
+        const editButton = event.target.closest('[data-edit-reservation]');
+        if (editButton && editDialog && editForm && editType && editCount) {
+            editForm.action = editButton.dataset.updateUrl || '';
+            editType.value = editButton.dataset.ticketType || 'Regular';
+            editCount.value = editButton.dataset.ticketCount || '1';
+            editDialog.showModal();
+            return;
+        }
+
+        const cancelButton = event.target.closest('[data-cancel-reservation]');
+        if (cancelButton && cancelDialog && cancelForm && cancelSummary) {
+            cancelForm.action = cancelButton.dataset.deleteUrl || '';
+            const label = cancelButton.dataset.reservationLabel;
+            cancelSummary.textContent = label
+                ? `Are you sure you want to cancel your reservation (${label})?`
+                : 'Are you sure you want to cancel this reservation?';
+            cancelDialog.showModal();
+        }
     });
 }

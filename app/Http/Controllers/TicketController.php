@@ -22,10 +22,7 @@ class TicketController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'ticket_type' => ['required', Rule::in(['Regular', 'VIP', 'Meet & Greet'])],
-            'ticket_count' => ['required', 'integer', 'between:1,6'],
-        ]);
+        $validated = $this->validatedReservation($request);
 
         $user = $request->user();
 
@@ -40,5 +37,37 @@ class TicketController extends Controller
 
         return redirect()->route('tickets.index')
             ->with('status', 'Your tickets have been reserved.');
+    }
+
+    public function update(Request $request, TicketOrder $ticketOrder): RedirectResponse
+    {
+        abort_unless($ticketOrder->user_id === $request->user()->id, 403);
+
+        $validated = $this->validatedReservation($request);
+        $ticketOrder->update($validated);
+
+        return redirect()->route('tickets.index')
+            ->with('status', 'Your reservation has been updated.');
+    }
+
+    public function destroy(Request $request, TicketOrder $ticketOrder): RedirectResponse
+    {
+        abort_unless($ticketOrder->user_id === $request->user()->id, 403);
+
+        $ticketOrder->delete();
+
+        return redirect()->route('tickets.index')
+            ->with('status', 'Your reservation has been deleted.');
+    }
+
+    /**
+     * @return array{ticket_type: string, ticket_count: int}
+     */
+    private function validatedReservation(Request $request): array
+    {
+        return $request->validate([
+            'ticket_type' => ['required', Rule::in(['Regular', 'VIP', 'Meet & Greet'])],
+            'ticket_count' => ['required', 'integer', 'between:1,6'],
+        ]);
     }
 }

@@ -669,22 +669,61 @@ a {
 }
 
 .reservation-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     border-top: 1px solid var(--color-line);
     padding: 14px 0;
 }
 
-.reservation-row div {
+.reservation-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.reservation-summary > div:first-child {
     display: grid;
     gap: 3px;
 }
 
-.reservation-row div span,
+.reservation-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.reservation-summary span,
 .reservation-status {
     color: var(--color-muted);
     font-size: 12px;
+}
+
+.reservation-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.reservation-button {
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background: #824657;
+    color: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.reservation-button.secondary {
+    background: #fffefa;
+    color: var(--color-ink);
+}
+
+.reservation-button.danger {
+    border-color: #a33b43;
+    background: #a33b43;
 }
 
 .account-dialog {
@@ -751,18 +790,35 @@ a {
     text-decoration: none;
 }
 
+.account-dialog-form-card .account-form {
+    text-align: left;
+    margin-top: 16px;
+}
+
 .account-dialog-primary {
     display: grid;
+    width: 100%;
     min-height: 52px;
     place-items: center;
+    border: 0;
     border-radius: 4px;
     background: var(--color-rose);
     box-shadow: 0 5px 12px rgb(130 70 87 / 18%);
     color: #fffdf9;
+    cursor: pointer;
     text-decoration: none;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
+}
+
+.account-dialog-primary.danger {
+    background: #a33b43;
+}
+
+.account-dialog-primary.danger:hover,
+.account-dialog-primary.danger:focus-visible {
+    background: #842b32;
 }
 
 .account-dialog-primary:hover,

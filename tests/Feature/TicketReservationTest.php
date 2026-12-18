@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\TicketOrder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -141,7 +142,7 @@ class TicketReservationTest extends TestCase
         $admin = User::factory()->create(['is_admin' => true]);
 
         $this->actingAs($admin)
-            ->withSession(['status' => 'Registration created.'])
+            ->withSession(['broadcast_registration_change' => true])
             ->get('/admin')
             ->assertOk()
             ->assertSee('id="admin-registration-table" data-broadcast-change="true"', false);
@@ -161,6 +162,110 @@ class TicketReservationTest extends TestCase
             ->assertSee('id="ticket-reservations"', false)
             ->assertSee('data-user-id="'.$user->id.'"', false)
             ->assertSee('data-broadcast-change="true"', false)
-            ->assertSee('id="ticket-reservations-list"', false);
+            ->assertSee('id="ticket-reservations-list"', false)
+            ->assertSee('data-edit-reservation', false)
+            ->assertSee('data-cancel-reservation', false)
+            ->assertSee('id="edit-reservation-dialog"', false)
+            ->assertSee('id="cancel-reservation-dialog"', false)
+            ->assertSee('Are you sure?');
+    }
+
+    public function test_authenticated_users_can_update_and_delete_their_own_reservations(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $order = TicketOrder::create([
+            'user_id' => $user->id,
+            'full_name' => $user->name,
+            'email' => $user->email,
+            'ticket_type' => 'Regular',
+            'ticket_count' => 1,
+            'status' => 'reserved',
+        ]);
+
+        $this->actingAs($otherUser)
+            ->put("/tickets/{$order->id}", [
+                'ticket_type' => 'VIP',
+                'ticket_count' => 3,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($otherUser)
+            ->delete("/tickets/{$order->id}")
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->put("/tickets/{$order->id}", [
+                'ticket_type' => 'Meet & Greet',
+                'ticket_count' => 4,
+            ])
+            ->assertRedirect('/tickets')
+            ->assertSessionHas('status', 'Your reservation has been updated.');
+
+        $this->assertDatabaseHas('ticket_orders', [
+            'id' => $order->id,
+            'ticket_type' => 'Meet & Greet',
+            'ticket_count' => 4,
+        ]);
+
+        $this->actingAs($user)
+            ->delete("/tickets/{$order->id}")
+            ->assertRedirect('/tickets')
+            ->assertSessionHas('status', 'Your reservation has been deleted.');
+
+        $this->assertDatabaseMissing('ticket_orders', ['id' => $order->id]);
+    }
+
+    public function test_admin_can_view_update_and_delete_ticket_reservations(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $user = User::factory()->create();
+
+        $order = TicketOrder::create([
+            'user_id' => $user->id,
+            'full_name' => $user->name,
+            'email' => $user->email,
+            'ticket_type' => 'Regular',
+            'ticket_count' => 2,
+            'status' => 'reserved',
+        ]);
+
+        $this->actingAs($user)
+            ->get("/admin/ticket-orders/{$order->id}/edit")
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('Ticket reservations')
+            ->assertSee($user->email);
+
+        $this->actingAs($admin)
+            ->followingRedirects()
+            ->put("/admin/ticket-orders/{$order->id}", [
+                'ticket_type' => 'VIP',
+                'ticket_count' => 5,
+                'status' => 'confirmed',
+            ])
+            ->assertOk()
+            ->assertSee('id="admin-reservation-table"', false)
+            ->assertSee('data-broadcast-change="true"', false)
+            ->assertSee('data-broadcast-user-id="'.$user->id.'"', false);
+
+        $this->assertDatabaseHas('ticket_orders', [
+            'id' => $order->id,
+            'ticket_type' => 'VIP',
+            'ticket_count' => 5,
+            'status' => 'confirmed',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete("/admin/ticket-orders/{$order->id}")
+            ->assertRedirect('/admin')
+            ->assertSessionHas('broadcast_ticket_order_change', true)
+            ->assertSessionHas('broadcast_ticket_order_user_id', $user->id);
+
+        $this->assertDatabaseMissing('ticket_orders', ['id' => $order->id]);
     }
 }
