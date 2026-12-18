@@ -30,6 +30,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          APP_URL: ${{ secrets.APP_URL }}
         run: |
           : "${SSH_HOST:?Set the SSH_HOST repository secret}"
           : "${SSH_USERNAME:?Set the SSH_USERNAME repository secret}"
@@ -37,6 +38,7 @@ jobs:
           : "${SUPABASE_URL:?Set the SUPABASE_URL repository secret}"
           : "${SUPABASE_SERVICE_ROLE_KEY:?Set the SUPABASE_SERVICE_ROLE_KEY repository secret}"
           : "${SUPABASE_ANON_KEY:?Set the SUPABASE_ANON_KEY repository secret}"
+          : "${APP_URL:?Set APP_URL to https://ticket.clarice.my.id}"
           if [ -z "$SSH_KEY" ] && [ -z "$SSH_PASSWORD" ]; then
             echo "Set SSH_KEY or SSH_PASSWORD as a repository secret." >&2
             exit 1
@@ -83,6 +85,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          APP_URL: ${{ secrets.APP_URL }}
           MAIL_MAILER: ${{ secrets.MAIL_MAILER }}
           MAIL_SCHEME: ${{ secrets.MAIL_SCHEME }}
           MAIL_HOST: ${{ secrets.MAIL_HOST }}
@@ -101,7 +104,7 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           fingerprint: ${{ secrets.SSH_FINGERPRINT }}
           command_timeout: 20m
-          envs: DEPLOY_SHA,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY,MAIL_MAILER,MAIL_SCHEME,MAIL_HOST,MAIL_PORT,MAIL_USERNAME,MAIL_PASSWORD,MAIL_FROM_ADDRESS,MAIL_FROM_NAME,ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD
+          envs: DEPLOY_SHA,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY,APP_URL,MAIL_MAILER,MAIL_SCHEME,MAIL_HOST,MAIL_PORT,MAIL_USERNAME,MAIL_PASSWORD,MAIL_FROM_ADDRESS,MAIL_FROM_NAME,ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD
           script: |
             bash -se <<'DEPLOY'
             set -euo pipefail
@@ -136,6 +139,7 @@ jobs:
                 "SUPABASE_URL" => getenv("SUPABASE_URL"),
                 "SUPABASE_SERVICE_ROLE_KEY" => getenv("SUPABASE_SERVICE_ROLE_KEY"),
                 "SUPABASE_ANON_KEY" => getenv("SUPABASE_ANON_KEY"),
+                "APP_URL" => getenv("APP_URL"),
                 "MAIL_MAILER" => getenv("MAIL_MAILER"),
                 "MAIL_SCHEME" => getenv("MAIL_SCHEME"),
                 "MAIL_HOST" => getenv("MAIL_HOST"),
