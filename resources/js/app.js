@@ -222,6 +222,8 @@ function supabaseClient() {
         auth: {
             persistSession: true,
             autoRefreshToken: true,
+            detectSessionInUrl: true,
+            flowType: 'pkce',
         },
     });
 }
@@ -252,18 +254,41 @@ if (googleCallbackForm) {
     if (! client) {
         message.textContent = 'Google authentication is not configured.';
     } else {
-        client.auth.exchangeCodeForSession(window.location.href)
-            .then(({ data, error }) => {
-                if (error || ! data.session) {
-                    throw error || new Error('Google authentication did not return a session.');
-                }
-
+        const finishSession = async () => {
+            const { data, error } = await client.auth.getSession();
+            if (error) {
+                throw error;
+            }
+            if (data.session) {
                 document.querySelector('#google-access-token').value = data.session.access_token;
                 googleCallbackForm.submit();
-            })
-            .catch((error) => {
+                return;
+            }
+
+            throw new Error('Google sign-in did not create a session. Please try again.');
+        };
+
+        const callbackUrl = new URL(window.location.href);
+        const authCode = callbackUrl.searchParams.get('code');
+
+        if (authCode) {
+            client.auth.exchangeCodeForSession(callbackUrl.toString())
+                .then(({ data, error }) => {
+                    if (error || ! data.session) {
+                        throw error || new Error('Google authentication did not return a session.');
+                    }
+
+                    document.querySelector('#google-access-token').value = data.session.access_token;
+                    googleCallbackForm.submit();
+                })
+                .catch((error) => {
+                    message.textContent = error.message || 'Unable to complete Google sign-in.';
+                });
+        } else {
+            finishSession().catch((error) => {
                 message.textContent = error.message || 'Unable to complete Google sign-in.';
             });
+        }
     }
 }
 
